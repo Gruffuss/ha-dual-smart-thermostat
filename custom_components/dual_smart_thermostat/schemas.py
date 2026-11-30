@@ -1100,8 +1100,11 @@ def get_openings_selection_schema(
     _LOGGER.debug("Openings selection defaults: %s", defaults)
     return vol.Schema(
         {
+            # suggested_value, not default: with a default, clearing the field
+            # in the UI would silently restore the previously selected entities.
             vol.Optional(
-                "selected_openings", default=defaults or []
+                "selected_openings",
+                description={"suggested_value": defaults or []},
             ): selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain=[INPUT_BOOLEAN_DOMAIN, BINARY_SENSOR_DOMAIN, SWITCH_DOMAIN],
