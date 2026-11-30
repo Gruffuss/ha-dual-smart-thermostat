@@ -511,6 +511,42 @@ async def test_simple_heater_select_only_openings_shows_only_openings(
     assert result["type"] == "create_entry"
 
 
+@pytest.mark.parametrize(
+    "user_input",
+    [{"selected_openings": []}, {}],
+    ids=["empty_list", "field_omitted"],
+)
+async def test_options_flow_clearing_openings_removes_them(
+    mock_hass, dual_stage_config_entry, user_input
+):
+    """Clearing every opening in the options flow must remove them on save.
+
+    Previously the empty selection dropped the key from collected_config, so
+    the final merge over entry.data brought the old openings back.
+    """
+    entry = dual_stage_config_entry
+    entry.data["system_type"] = "simple_heater"
+    entry.data[CONF_OPENINGS] = [
+        {"entity_id": "binary_sensor.door", ATTR_OPENING_TIMEOUT: {"seconds": 30}},
+    ]
+    entry.data[CONF_OPENINGS_SCOPE] = ["all"]
+
+    handler = OptionsFlowHandler(entry)
+    handler.hass = mock_hass
+    handler.collected_config = {"openings_options_shown": True}
+
+    # The selection form suggests the current openings but has no default,
+    # so an omitted (cleared) field is not refilled by schema validation.
+    result = await handler.async_step_openings_options()
+    validated = result["data_schema"](user_input)
+    assert validated.get("selected_openings", []) == []
+
+    result = await handler.async_step_openings_options(validated)
+    assert result["type"] == "create_entry"
+    saved = mock_hass.config_entries.async_update_entry.call_args.kwargs["data"]
+    assert saved[CONF_OPENINGS] == []
+
+
 # ============================================================================
 # SYSTEM-SPECIFIC FEATURE TESTS
 # ============================================================================

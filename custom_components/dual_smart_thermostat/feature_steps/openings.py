@@ -304,8 +304,9 @@ class OpeningsSteps:
                 )
 
             # Otherwise, treat as the detailed options submission and process
-            if user_input.get("selected_openings"):
-                selected = user_input["selected_openings"]
+            # An explicit (possibly empty) selection wins over earlier state
+            if "selected_openings" in user_input:
+                selected = user_input["selected_openings"] or []
             else:
                 selected = collected_config.get("selected_openings", [])
 
@@ -326,9 +327,13 @@ class OpeningsSteps:
             if user_input.get(CONF_OPENINGS_SCOPE) is not None:
                 collected_config[CONF_OPENINGS_SCOPE] = user_input[CONF_OPENINGS_SCOPE]
 
-            # If no entities selected, remove configuration
+            # If no entities selected, clear the configuration. Store an empty
+            # list rather than dropping the key: the options flow merges
+            # collected_config over entry.data, so a missing key would bring the
+            # old openings back.
             if not selected:
-                collected_config.pop(CONF_OPENINGS, None)
+                collected_config[CONF_OPENINGS] = []
+                collected_config["selected_openings"] = []
                 collected_config.pop(CONF_OPENINGS_SCOPE, None)
 
             _LOGGER.debug(

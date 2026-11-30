@@ -199,8 +199,10 @@ async def test_options_flow_openings_removal(hass_mock, config_entry_with_openin
         # Call openings options with user input
         await options_handler.async_step_openings_options(user_input)
 
-        # Verify that openings configuration was removed
-        assert CONF_OPENINGS not in options_handler.collected_config
+        # Verify that openings configuration was removed. It must be an
+        # explicit empty list: a missing key lets the save merge restore the
+        # old openings from entry.data.
+        assert options_handler.collected_config[CONF_OPENINGS] == []
         assert CONF_OPENINGS_SCOPE not in options_handler.collected_config
 
         # simple confirmation log
